@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>老板生日快乐 - 拍立得翻转版</title>
+    <style>
+        :root {
+            --bg-color: #fffaf5;
+            --accent-color: #d4a373;
+            --text-color: #4a4a4a;
+            --card-bg: #ffffff;
+            --card-back-bg: #fcf9f2; /* 背后淡淡的信纸黄 */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#e9dacb 1.5px, transparent 1.5px);
+            background-size: 25px 25px;
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            color: var(--text-color);
+            overflow-x: hidden;
+        }
+
+        /* 顶部标题 */
+        header {
+            padding: 80px 20px 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            letter-spacing: 4px;
+            color: var(--accent-color);
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            color: #888;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+        }
+
+        /* 照片墙网格布局 */
+        .gallery {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 40px;
+        }
+
+        /* 外层容器：负责随机旋转和悬停复原 */
+        .polaroid-wrapper {
+            perspective: 1000px; /* 开启 3D 透视 */
+            opacity: 0;
+            transform: translateY(30px) rotate(var(--rot));
+            transition: opacity 0.8s ease, transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+            z-index: 1;
+            position: relative;
+        }
+
+        .polaroid-wrapper.show {
+            opacity: 1;
+            /* 出现时保留随机角度 */
+            transform: translateY(0) rotate(var(--rot)); 
+        }
+
+        /* 悬停时摆正并稍微放大 */
+        .polaroid-wrapper:hover {
+            transform: translateY(0) scale(1.05) rotate(0deg);
+            z-index: 10;
+        }
+
+        /* 翻转核心容器 */
+        .polaroid-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d; /* 保持 3D 空间 */
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1); /* 丝滑翻转曲线 */
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border-radius: 4px;
+        }
+
+        /* 点击后添加的翻转类 */
+        .polaroid-inner.is-flipped {
+            transform: rotateY(180deg);
+            box-shadow: -5px 5px 15px rgba(0,0,0,0.08); /* 翻转后阴影方向调整 */
+        }
+
+        /* 正面和反面的通用样式 */
+        .polaroid-front, .polaroid-back {
+            width: 100%;
+            backface-visibility: hidden; /* 翻转到背面时隐藏内容 */
+            border-radius: 4px;
+            background-color: var(--card-bg);
+        }
+
+        /* 正面样式 (照片) */
+        .polaroid-front {
+            position: relative; /* 让正面撑开高度 */
+            padding: 15px 15px 35px 15px; 
+            z-index: 2;
+        }
+
+        .polaroid-front img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 2px;
+            background-color: #f0f0f0;
+        }
+
+        /* 正面底部的点击提示 */
+        .flip-hint {
+            position: absolute;
+            bottom: 10px;
+            width: calc(100% - 30px);
+            text-align: center;
+            font-size: 0.8rem;
+            color: #ccc;
+            letter-spacing: 2px;
+        }
+
+        /* 反面样式 (文字记录) */
+        .polaroid-back {
+            position: absolute; /* 绝对定位，覆盖在正面之上 */
+            top: 0;
+            left: 0;
+            height: 100%; /* 高度与正面严格一致 */
+            background-color: var(--card-back-bg);
+            transform: rotateY(180deg); /* 初始状态是反过来的 */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+            /* 添加一点信纸的内边框质感 */
+            border: 8px solid white; 
+        }
+
+        .back-date {
+            font-size: 1.1rem;
+            color: var(--accent-color);
+            margin-bottom: 15px;
+            font-family: monospace;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .back-text {
+            font-size: 1.2rem;
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* 结尾 */
+        footer {
+            padding: 60px 20px 100px;
+            text-align: center;
+            color: var(--accent-color);
+            font-size: 1.8rem;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+        }
+
+        @media screen and (max-width: 600px) {
+            .gallery { padding: 20px; gap: 30px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+            .polaroid-front { padding: 12px 12px 30px 12px; }
+            .flip-hint { bottom: 8px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>老板生日快乐</h1>
+        <p>请查收我给老板的生日礼物哦</p>
+    </header>
+
+    <main class="gallery" id="gallery">
+        </main>
+
+    <footer>
+        老板23岁生日快乐哦！<br>
+        老板很棒，变成了一个大朋友了。<br>
+        但是老板可以在我身边永远当一个小朋友！
+    </footer>
+
+    <script>
+        const memories = [
+            { image: "img/2023_08_17_08_43_去看展的路上.JPG", date: "2023.08.17 08:43", text: "去看展的路上，嘻嘻嘻" },
+            { image: "img/2023_10_04_14_59_在武汉的地铁上.JPG", date: "2023.10.04 14:59", text: "在武汉的地铁上，老板困困" },
+            { image: "img/2023_11_23_16_07_从房地产课外出参观回来的路上.JPG", date: "2023.11.23 16:07", text: "从房地产课外出参观回来的路上，老板困困" },
+            { image: "img/2023_12_27_11_07_在地铁上，去领普通话证书.JPG", date: "2023.12.27 11:07", text: "去领普通话证书的地铁上，老板困困" },
+            { image: "img/2024_01_05_14_03_大创.JPG", date: "2024.01.05 14:03", text: "在外头搞大创，老板困困" },
+            { image: "img/2024_03_16_14_40_去三里屯的路上.JPG", date: "2024.03.16 14:40", text: "去三里屯的路上，老板在地铁睡" },
+            { image: "img/2024_03_31_12_57_在铁道博物馆.JPG", date: "2024.03.31 12:57", text: "老板陪我看火车，老板看完困困" },
+            { image: "img/2024_04_06_15_20_在去西安的高铁上.JPG", date: "2024.04.06 15:20", text: "在去西安的高铁上，老板睡" },
+            { image: "img/2024_05_10_16_48_在地铁上2.JPG", date: "2024.05.10 16:48", text: "在地铁上，忘记是去哪了" },
+            { image: "img/2024_09_05_19_26_不记得在哪了.JPG", date: "2024.09.05 19:26", text: "看不出在哪了，反正老板困困" },
+            { image: "img/2024_09_23_20_05_从环球影城回来.JPG", date: "2024.09.23 20:05", text: "从环球影城回来，老板累累困困" },
+            { image: "img/2024_11_09_18_04_在地铁上.JPG", date: "2024.11.09 18:04", text: "还是在地铁上，老板困困" },
+            { image: "img/2025_01_11_12_16_在珠海.JPG", date: "2025.01.11 12:16", text: "在珠海，被老板抓到了" },
+            { image: "img/2025_04_24_12_53_在去日本的飞机上.JPG", date: "2025.04.24 12:53", text: "在去日本的飞机上，老板不困但靠着我，被发现了" },
+            { image: "img/2025_04_27_17_27_在从富士山回来的车上.JPG", date: "2025.04.27 17:27", text: "在从富士山回来的车上，老板困了，钱包在滴血" },
+            { image: "img/2025_04_29_18_18_回北京的飞机上.JPG", date: "2025.04.29 18:18", text: "从日本回北京的飞机上，老板困困" },
+            { image: "img/2025_08_29_13_50_吃完安妮意大利了.JPG", date: "2025.08.29 13:50", text: "吃完安妮意大利了，老板晕碳了" },
+            { image: "img/2025_10_05_21_05_从重庆回来的路上.JPG", date: "2025.10.05 21:05", text: "从重庆回来的路上，老板困困" },
+            { image: "img/2025_10_18_15_23_去完潘家园.JPG", date: "2025.10.18 15:23", text: "去完潘家园，老板困困" },
+            { image: "img/2025_10_19_16_吃完fo.JPG", date: "2025.10.19 16:00", text: "吃完fo，在地铁上偷拍老板被发现了" },
+            { image: "img/2025_11_02_09_59_去容东.JPG", date: "2025.11.02 09:59", text: "去容东，老板不困" },
+            { image: "img/2025_11_22_11_27_看不出在哪了.JPG", date: "2025.11.22 11:27", text: "看不出在哪了，反正老板困困" },
+            { image: "img/2026_1_2_13_14_在保定.jpg", date: "2026.01.02 13:14", text: "在保定吃了罩饼，老板困困" },
+            { image: "img/2026_1_16_13_26_吃完玉华台.jpg", date: "2026.01.16 13:26", text: "吃完玉华台，在车上偷拍老板，被发现了" },
+            { image: "img/2026_3_15_11_47_在宠物医院.jpg", date: "2026.03.15 11:47", text: "在宠物医院，老板困困" },
+            { image: "img/2026_4_5_10_20_去雄安郊野公园.jpg", date: "2026.04.05 10:20", text: "去雄安郊野公园，老板困困睡着了" }
+        ];
+
+        const gallery = document.getElementById('gallery');
+
+        memories.forEach((item, index) => {
+            const randomAngle = (Math.random() * 8 - 4).toFixed(1);
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = 'polaroid-wrapper';
+            wrapper.style.setProperty('--rot', `${randomAngle}deg`);
+            wrapper.style.transitionDelay = `${(index % 3) * 0.1}s`;
+
+            // 核心HTML结构：增加 onclick 点击翻转事件
+            wrapper.innerHTML = `
+                <div class="polaroid-inner" onclick="this.classList.toggle('is-flipped')">
+                    <div class="polaroid-front">
+                        <img src="${item.image}" alt="Moment">
+                        <div class="flip-hint">轻轻点击，翻转回忆 ↺</div>
+                    </div>
+                    <div class="polaroid-back">
+                        <div class="back-date">${item.date}</div>
+                        <div class="back-text">${item.text}</div>
+                    </div>
+                </div>
+            `;
+            gallery.appendChild(wrapper);
+        });
+
+        // 滚动显示动画逻辑
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('show');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.polaroid-wrapper').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
